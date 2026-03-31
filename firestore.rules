@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "srikotivaishnavi2000@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    // User Profiles
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt']) &&
+               data.uid is string && data.uid.size() > 0 &&
+               data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") &&
+               (data.role in ['user', 'admin']);
+      }
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == 'user';
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role) || isAdmin();
+    }
+
+    // Restaurants
+    match /restaurants/{restaurantId} {
+      function isValidRestaurant(data) {
+        return data.keys().hasAll(['name', 'cuisine', 'image']) &&
+               data.name is string && data.name.size() < 100 &&
+               data.cuisine is string && data.cuisine.size() < 50;
+      }
+      allow read: if true;
+      allow write: if isAdmin();
+
+      // Menu Items
+      match /menuItems/{itemId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+    }
+
+    // Orders
+    match /orders/{orderId} {
+      function isValidOrder(data) {
+        return data.keys().hasAll(['userId', 'restaurantId', 'items', 'totalAmount', 'status']) &&
+               data.userId == request.auth.uid &&
+               data.status in ['pending', 'confirmed', 'preparing', 'out-for-delivery', 'delivered'];
+      }
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidOrder(request.resource.data);
+      allow update: if isAdmin();
+    }
+  }
+}

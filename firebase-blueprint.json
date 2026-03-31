@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User's full name" },
+        "email": { "type": "string", "format": "email", "description": "User's email address" },
+        "photoURL": { "type": "string", "format": "uri", "description": "User's profile picture URL" },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "User role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation timestamp" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Information about a restaurant.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Restaurant name" },
+        "description": { "type": "string", "description": "Short description" },
+        "cuisine": { "type": "string", "description": "Type of cuisine" },
+        "rating": { "type": "number", "description": "Average rating" },
+        "image": { "type": "string", "format": "uri", "description": "Restaurant image URL" },
+        "deliveryTime": { "type": "string", "description": "Estimated delivery time (e.g., '20-30 mins')" },
+        "isFeatured": { "type": "boolean", "description": "Whether the restaurant is featured" }
+      },
+      "required": ["name", "cuisine", "image"]
+    },
+    "MenuItem": {
+      "title": "Menu Item",
+      "description": "A dish or item on a restaurant's menu.",
+      "type": "object",
+      "properties": {
+        "restaurantId": { "type": "string", "description": "ID of the restaurant" },
+        "name": { "type": "string", "description": "Item name" },
+        "description": { "type": "string", "description": "Item description" },
+        "price": { "type": "number", "description": "Price in local currency" },
+        "image": { "type": "string", "format": "uri", "description": "Item image URL" },
+        "category": { "type": "string", "description": "Category (e.g., 'Starters', 'Main Course')" },
+        "isVeg": { "type": "boolean", "description": "Whether the item is vegetarian" }
+      },
+      "required": ["restaurantId", "name", "price"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A food order placed by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID of the user who placed the order" },
+        "restaurantId": { "type": "string", "description": "ID of the restaurant" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "string" },
+              "name": { "type": "string" },
+              "quantity": { "type": "number" },
+              "price": { "type": "number" }
+            }
+          }
+        },
+        "totalAmount": { "type": "number", "description": "Total order amount" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "preparing", "out-for-delivery", "delivered"], "description": "Order status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Order placement timestamp" }
+      },
+      "required": ["userId", "restaurantId", "items", "totalAmount", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/restaurants/{restaurantId}": { "schema": "Restaurant", "description": "Restaurant details" },
+    "/restaurants/{restaurantId}/menuItems/{itemId}": { "schema": "MenuItem", "description": "Menu items for a restaurant" },
+    "/orders/{orderId}": { "schema": "Order", "description": "Customer orders" }
+  }
+}

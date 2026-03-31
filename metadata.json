@@ -1,0 +1,7 @@
+{
+  "name": "EatNow",
+  "description": "An AI-powered food delivery platform with smart recommendations, real-time tracking, and a seamless ordering experience.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
